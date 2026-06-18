@@ -1,14 +1,41 @@
 import { z } from "zod"
 
+/* ─────────────────────────────────────────────
+   CONNEXION
+   - Plus de champ isStudent (détection auto du rôle)
+───────────────────────────────────────────── */
 export const loginSchema = z.object({
-  email: z.string().email("Adresse email invalide"),
+  email: z.string().email("Adresse e-mail invalide"),
   password: z.string().min(6, "Le mot de passe doit contenir au moins 6 caractères"),
-  isStudent: z.boolean().default(false),
   rememberSession: z.boolean().default(false),
 })
 
 export type LoginFormValues = z.infer<typeof loginSchema>
 
+/* ─────────────────────────────────────────────
+   INSCRIPTION
+   - Champ role : enseignant | étudiant (via Radix Switch)
+───────────────────────────────────────────── */
+export const registerSchema = z
+  .object({
+    name: z.string().min(2, "Le nom doit contenir au moins 2 caractères"),
+    email: z.string().email("Adresse e-mail invalide"),
+    password: z.string().min(6, "Le mot de passe doit contenir au moins 6 caractères"),
+    confirmPassword: z.string(),
+    role: z.enum(["enseignant", "etudiant"], {
+      required_error: "Veuillez choisir un rôle",
+    }),
+  })
+  .refine((data) => data.password === data.confirmPassword, {
+    message: "Les mots de passe ne correspondent pas",
+    path: ["confirmPassword"],
+  })
+
+export type RegisterFormValues = z.infer<typeof registerSchema>
+
+/* ─────────────────────────────────────────────
+   CRÉATION DE QUIZ
+───────────────────────────────────────────── */
 const choiceSchema = z.object({
   text: z.string().min(1, "Le choix ne peut pas être vide"),
   isCorrect: z.boolean(),
@@ -55,12 +82,15 @@ export const quizCreationSchema = z.object({
             q.text.replace(/<[^>]*>/g, "").trim().length > 0 &&
             q.choices.every((c) => c.text.trim().length > 0)
         ),
-      { message: "RG-12 : Toutes les questions générées doivent être entièrement remplies avant publication" }
+      { message: "RG-12 : Toutes les questions doivent être entièrement remplies avant publication" }
     ),
 })
 
 export type QuizCreationFormValues = z.infer<typeof quizCreationSchema>
 
+/* ─────────────────────────────────────────────
+   RÉPONSE QUIZ (passage)
+───────────────────────────────────────────── */
 export const quizAnswerSchema = z
   .object({
     selectedChoiceIndex: z.number().min(0).nullable(),

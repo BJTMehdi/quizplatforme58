@@ -1,0 +1,178 @@
+// ================================================================
+// Schéma Prisma — Plateforme de Quiz Scolaire (PT58)
+// Version : 2.0 — Sans code d'accès, avec affectation nominative
+// ================================================================
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ────────────────────────────────────────────
+// UTILISATEURS
+// ────────────────────────────────────────────
+enum UserRole {
+  enseignant
+  etudiant
+}
+
+model User {
+  id           String    @id @default(cuid())
+  email        String    @unique
+  name         String
+  password     String    // Hashed with bcrypt
+  role         UserRole
+  createdAt    DateTime  @default(now()) @map("created_at")
+  updatedAt    DateTime  @updatedAt @map("updated_at")
+
+  // Relations
+  quizzes      Quiz[]            // Quiz créés (enseignant)
+  assignments  QuizAssignment[]  // Affectations reçues (étudiant)
+  sessions     QuizSession[]     // Sessions de passage (étudiant)
+
+  @@map("users")
+}
+
+// ────────────────────────────────────────────
+// QUIZ
+// Note : plus de champ access_code
+// ────────────────────────────────────────────
+enum QuizStatus {
+  Actif
+  Brouillon
+  Termine   // Passé manuellement ou automatiquement (RG-10)
+  Expire    // Date d'expiration dépassée
+}
+
+enum GradingSystem {
+  standard  // Points positifs uniquement
+  canadien  // Pénalité −0.25 par mauvaise réponse (RG-11)
+}
+
+model Quiz {
+  id              String        @id @default(cuid())
+  title           String
+  description     String?       // HTML — Rich Text Editor
+  status          QuizStatus    @default(Brouillon)
+  durationMinutes Int           @map("duration_minutes") // en minutes
+  expiresAt       DateTime      @map("expires_at")        // RG-10
+  gradingSystem   GradingSystem @default(standard) @map("grading_system")
+  createdAt       DateTime      @default(now()) @map("created_at")
+  updatedAt       DateTime      @updatedAt @map("updated_at")
+
+  // Relations
+  teacher         User              @relation(fields: [teacherId], references: [id])
+  teacherId       String            @map("teacher_id")
+  questions       Question[]
+  assignments     QuizAssignment[]
+  sessions        QuizSession[]
+
+  @@map("quizzes")
+}
+
+// ────────────────────────────────────────────
+// QUESTIONS
+// ────────────────────────────────────────────
+model Question {
+  id            String   @id @default(cuid())
+  text          String   // HTML — Rich Text Editor (RG-12 : non vide)
+  points        Float    @default(1)
+  penaltyPoints Float    @default(0.25) @map("penalty_points") // RG-11
+  order         Int      @default(0)   // Ordre d'affichage
+
+  // Relations
+  quiz          Quiz              @relation(fields: [quizId], references: [id], onDelete: Cascade)
+  quizId        String            @map("quiz_id")
+  choices       Choice[]
+  responses     StudentResponse[]
+
+  @@map("questions")
+}
+
+// ────────────────────────────────────────────
+// CHOIX DE RÉPONSE
+// ────────────────────────────────────────────
+model Choice {
+  id        String   @id @default(cuid())
+  text      String   // (RG-12 : non vide)
+  isCorrect Boolean  @default(false) @map("is_correct")
+  order     Int      @default(0)
+
+  // Relations
+  question  Question          @relation(fields: [questionId], references: [id], onDelete: Cascade)
+  questionId String           @map("question_id")
+  responses  StudentResponse[]
+
+  @@map("choices")
+}
+
+// ────────────────────────────────────────────
+// AFFECTATION NOMINATIVE (remplace Access Code)
+// RG-05 : l'étudiant ne voit que ses quiz affectés
+// ────────────────────────────────────────────
+model QuizAssignment {
+  id          String   @id @default(cuid())
+  assignedAt  DateTime @default(now()) @map("assigned_at")
+
+  // Relations
+  quiz        Quiz   @relation(fields: [quizId], references: [id], onDelete: Cascade)
+  quizId      String @map("quiz_id")
+  student     User   @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  studentId   String @map("student_id")
+
+  @@unique([quizId, studentId]) // Un étudiant ne peut être affecté qu'une fois
+  @@map("quiz_assignments")
+}
+
+// ────────────────────────────────────────────
+// SESSION DE QUIZ (remplace l'ancienne table Result)
+// RG-07 : reprise à la dernière question non validée
+// ────────────────────────────────────────────
+enum SessionStatus {
+  en_cours
+  termine
+}
+
+model QuizSession {
+  id                String        @id @default(cuid())
+  status            SessionStatus @default(en_cours)
+  score             Float         @default(0)
+  startedAt         DateTime      @default(now()) @map("started_at")
+  finishedAt        DateTime?     @map("finished_at")
+  currentQuestionId String?       @map("current_question_id") // RG-07
+
+  // Relations
+  student           User              @relation(fields: [studentId], references: [id])
+  studentId         String            @map("student_id")
+  quiz              Quiz              @relation(fields: [quizId], references: [id])
+  quizId            String            @map("quiz_id")
+  responses         StudentResponse[]
+
+  @@unique([studentId, quizId]) // Un étudiant ne peut avoir qu'une session par quiz
+  @@map("quiz_sessions")
+}
+
+// ────────────────────────────────────────────
+// RÉPONSES ÉTUDIANT
+// Auto-save immédiat (RG) : chaque réponse est enregistrée
+// indépendamment, sans attendre la soumission finale
+// ────────────────────────────────────────────
+model StudentResponse {
+  id          String   @id @default(cuid())
+  answeredAt  DateTime @default(now()) @map("answered_at") // Auto-save timestamp
+
+  // Relations
+  session     QuizSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  sessionId   String      @map("session_id")
+  question    Question    @relation(fields: [questionId], references: [id])
+  questionId  String      @map("question_id")
+  choice      Choice      @relation(fields: [choiceId], references: [id])
+  choiceId    String      @map("choice_id")
+
+  @@unique([sessionId, questionId]) // Une seule réponse par question par session
+  @@map("student_responses")
+}

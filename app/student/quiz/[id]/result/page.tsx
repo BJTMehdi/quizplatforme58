@@ -1,43 +1,55 @@
-import Link from "next/link"
-import { Button } from "@/components/ui/button"
-import { Card, CardContent } from "@/components/ui/card"
-import { CheckCircle, Home } from "lucide-react"
+"use client"
+
+import { useRouter, useParams } from "next/navigation"
+import { useEffect, useState } from "react"
+import { FinalScorePage } from "@/components/final-score-page"
+import { MOCK_QUIZZES } from "@/lib/quiz-utils"
+import { loadAllFinishedSessions } from "@/lib/session-storage"
+import type { QuizSession } from "@/lib/types"
 
 export default function QuizResultPage() {
+  const router = useRouter()
+  const params = useParams()
+  const quizId = params.id as string
+  const [session, setSession] = useState<QuizSession | null>(null)
+
+  const quiz = MOCK_QUIZZES.find((q) => q.id === quizId)
+
+  useEffect(() => {
+    if (!quiz) { router.push("/student"); return }
+    // Chercher la session terminée la plus récente pour ce quiz
+    const all = loadAllFinishedSessions()
+    const forThisQuiz = all.filter((s) => s.quizId === quizId && s.status === "termine")
+    if (forThisQuiz.length === 0) {
+      // Pas de session → session par défaut (fallback)
+      setSession({
+        id: "fallback",
+        userId: "s1",
+        quizId,
+        startedAt: new Date(),
+        currentQuestionId: null,
+        status: "termine",
+        score: 0,
+      })
+    } else {
+      // Prendre la plus récente
+      const latest = forThisQuiz.sort(
+        (a, b) => new Date(b.startedAt).getTime() - new Date(a.startedAt).getTime()
+      )[0]
+      setSession(latest)
+    }
+  }, [quiz, quizId, router])
+
+  if (!quiz || !session) return null
+
+  const totalPoints = quiz.questions.reduce((sum, q) => sum + (q.points ?? 1), 0)
+
   return (
-    <div className="flex-1 flex flex-col items-center justify-center p-4">
-      <Card className="w-full max-w-lg border-none shadow-xl bg-white text-center overflow-hidden">
-        <div className="bg-primary/5 py-12 flex flex-col items-center border-b border-slate-100">
-          <div className="h-20 w-20 rounded-full bg-green-100 flex items-center justify-center mb-6">
-            <CheckCircle className="h-10 w-10 text-green-600" />
-          </div>
-          <h1 className="text-3xl font-bold text-slate-900 mb-2">Vous avez terminé !</h1>
-          <p className="text-slate-500">Vos réponses ont bien été enregistrées.</p>
-        </div>
-        
-        <CardContent className="pt-10 pb-12 space-y-8">
-          <div className="space-y-2">
-            <p className="text-sm font-semibold uppercase tracking-widest text-slate-400">Votre Note Finale</p>
-            <div className="flex items-baseline justify-center">
-              <span className="text-6xl font-black text-slate-900 tracking-tighter">14</span>
-              <span className="text-3xl font-medium text-slate-400">/20</span>
-            </div>
-          </div>
-          
-          <div className="inline-block px-4 py-2 bg-green-50 text-green-700 rounded-full text-sm font-medium">
-            Félicitations, vous avez réussi cette évaluation !
-          </div>
-          
-          <div className="pt-4">
-            <Link href="/student">
-              <Button size="lg" className="w-full h-14 text-lg shadow-md gap-2 bg-slate-800 hover:bg-slate-900 text-white">
-                <Home className="h-5 w-5" />
-                Retour à l'accueil
-              </Button>
-            </Link>
-          </div>
-        </CardContent>
-      </Card>
-    </div>
+    <FinalScorePage
+      session={session}
+      totalQuestions={quiz.questions.length}
+      totalPoints={totalPoints}
+      onBackToHome={() => router.push("/student")}
+    />
   )
 }

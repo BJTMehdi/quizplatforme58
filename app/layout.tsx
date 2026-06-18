@@ -1,33 +1,16 @@
 import type { Metadata } from 'next'
-import { Geist, Geist_Mono } from 'next/font/google'
-import { Analytics } from '@vercel/analytics/next'
 import './globals.css'
-import { Navbar } from '@/components/navbar'
-import { Footer } from '@/components/footer'
-
-const _geist = Geist({ subsets: ["latin"] });
-const _geistMono = Geist_Mono({ subsets: ["latin"] });
 
 export const metadata: Metadata = {
-  title: 'QuizMaster - Plateforme de Quiz Éducatif',
-  description: 'Créez et passez des quiz en ligne facilement',
-  generator: 'v0.app',
-  icons: {
-    icon: [
-      {
-        url: '/icon-light-32x32.png',
-        media: '(prefers-color-scheme: light)',
-      },
-      {
-        url: '/icon-dark-32x32.png',
-        media: '(prefers-color-scheme: dark)',
-      },
-      {
-        url: '/icon.svg',
-        type: 'image/svg+xml',
-      },
-    ],
-    apple: '/apple-icon.png',
+  title: 'PT58 Quiz — Plateforme d\'évaluation scolaire moderne',
+  description: 'Créez, gérez et passez des quiz interactifs. Affectation nominative directe, notation canadienne, reprise de session sécurisée.',
+  keywords: ['quiz', 'éducation', 'évaluation', 'enseignant', 'étudiant', 'plateforme scolaire'],
+  authors: [{ name: 'PT58 Quiz Platform' }],
+  openGraph: {
+    title: 'PT58 Quiz Platform',
+    description: 'Plateforme d\'évaluation académique moderne pour enseignants et étudiants',
+    type: 'website',
+    locale: 'fr_FR',
   },
 }
 
@@ -37,14 +20,17 @@ export default function RootLayout({
   children: React.ReactNode
 }>) {
   return (
-    <html lang="fr" className="bg-background">
-      <body className="font-sans antialiased min-h-screen flex flex-col bg-slate-50/50">
-        <Navbar />
-        <main className="flex-1 flex flex-col">
-          {children}
-        </main>
-        <Footer />
-        {process.env.NODE_ENV === 'production' && <Analytics />}
+    <html lang="fr">
+      <head>
+        <link rel="preconnect" href="https://fonts.googleapis.com" />
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
+        <link
+          href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800;900&family=Inter:wght@300;400;500;600;700&display=swap"
+          rel="stylesheet"
+        />
+      </head>
+      <body className="antialiased bg-background text-foreground">
+        {children}
       </body>
     </html>
   )
