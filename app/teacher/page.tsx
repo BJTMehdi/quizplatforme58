@@ -5,16 +5,17 @@ import {
   BookOpen,
   Users,
   TrendingUp,
-  Zap,
-  PlusCircle,
-  ArrowUpRight,
+  Activity,
+  Plus,
+  ArrowRight,
   Clock,
   ChevronRight,
-  Trophy,
-  Activity,
   Search,
   Bell,
-  MoreHorizontal,
+  CheckCircle2,
+  AlertCircle,
+  FileEdit,
+  GraduationCap
 } from "lucide-react"
 import {
   BarChart,
@@ -43,10 +44,10 @@ const barData = [
 ]
 
 const pieData = [
-  { name: "Actifs", value: 8, color: "#22C55E" },
-  { name: "Expirés", value: 3, color: "#EF4444" },
-  { name: "Brouillons", value: 4, color: "#F59E0B" },
-  { name: "Terminés", value: 2, color: "#6366F1" },
+  { name: "Actifs", value: 8, color: "#10B981" },     // Emerald 500
+  { name: "Expirés", value: 3, color: "#F43F5E" },    // Rose 500
+  { name: "Brouillons", value: 4, color: "#F59E0B" }, // Amber 500
+  { name: "Terminés", value: 2, color: "#3B82F6" },   // Blue 500
 ]
 
 const recentStudents = [
@@ -59,20 +60,26 @@ const recentStudents = [
 
 // ─── Status badge ─────────────────────────────────────────────────────────────
 function StatusBadge({ status }: { status: QuizStatus }) {
-  const map: Record<QuizStatus, string> = {
-    "Actif":    "badge badge-active",
-    "Expiré":   "badge badge-expired",
-    "Brouillon":"badge badge-draft",
-    "Terminé":  "badge badge-done",
+  const map: Record<QuizStatus, { bg: string; text: string; icon: React.ReactNode }> = {
+    "Actif":    { bg: "bg-emerald-50", text: "text-emerald-700", icon: <CheckCircle2 className="w-3 h-3 mr-1" /> },
+    "Expiré":   { bg: "bg-rose-50", text: "text-rose-700", icon: <AlertCircle className="w-3 h-3 mr-1" /> },
+    "Brouillon":{ bg: "bg-amber-50", text: "text-amber-700", icon: <FileEdit className="w-3 h-3 mr-1" /> },
+    "Terminé":  { bg: "bg-blue-50", text: "text-blue-700", icon: <BookOpen className="w-3 h-3 mr-1" /> },
   }
-  return <span className={map[status] ?? "badge"}>{status}</span>
+  const config = map[status] || map["Actif"]
+  return (
+    <span className={`inline-flex items-center px-2 py-1 rounded-md text-[11px] font-semibold tracking-wide uppercase border border-white/50 ${config.bg} ${config.text}`}>
+      {config.icon}
+      {status}
+    </span>
+  )
 }
 
 // ─── Score ring ───────────────────────────────────────────────────────────────
-function ScoreRing({ value }: { value: number }) {
-  const color = value >= 80 ? "#22C55E" : value >= 60 ? "#F59E0B" : "#EF4444"
+function ScoreBadge({ value }: { value: number }) {
+  const colorClass = value >= 80 ? "text-emerald-600 bg-emerald-50" : value >= 60 ? "text-amber-600 bg-amber-50" : "text-rose-600 bg-rose-50"
   return (
-    <span className="text-sm font-semibold" style={{ color }}>
+    <span className={`px-2.5 py-1 rounded-md text-xs font-bold ${colorClass}`}>
       {value}%
     </span>
   )
@@ -82,27 +89,23 @@ function ScoreRing({ value }: { value: number }) {
 function CustomBarTooltip({ active, payload, label }: { active?: boolean; payload?: { value: number }[]; label?: string }) {
   if (!active || !payload?.length) return null
   return (
-    <div className="bg-white border border-slate-200 rounded-xl shadow-lg p-3 text-sm">
-      <p className="font-semibold text-slate-800 mb-1">{label}</p>
-      <p style={{ color: "#4F46E5" }}>Score moyen : <strong>{payload[0]?.value}/20</strong></p>
+    <div className="bg-white border border-slate-200 rounded-lg shadow-sm p-3 text-sm">
+      <p className="font-semibold text-slate-900 mb-1">{label}</p>
+      <p className="text-slate-600 text-xs">Moyenne : <strong className="text-blue-600">{payload[0]?.value}/20</strong></p>
     </div>
   )
 }
 
 // ─── Stat Card ────────────────────────────────────────────────────────────────
 function StatCard({
-  icon,
-  iconBg,
-  iconColor,
+  icon: Icon,
   value,
   label,
   trend,
   trendUp,
   suffix = "",
 }: {
-  icon: React.ReactNode
-  iconBg: string
-  iconColor: string
+  icon: React.ElementType
   value: number | string
   label: string
   trend: string
@@ -110,26 +113,27 @@ function StatCard({
   suffix?: string
 }) {
   return (
-    <div className="stat-card animate-fade-in-up">
-      <div className="flex items-start justify-between mb-4">
-        <div className="stat-card-icon" style={{ background: iconBg }}>
-          <span style={{ color: iconColor }}>{icon}</span>
+    <div className="bg-white rounded-xl border border-slate-200 p-5 shadow-sm hover:shadow-md hover:border-slate-300 transition-all duration-200 flex flex-col justify-between">
+      <div className="flex items-center justify-between mb-4">
+        <h3 className="text-[13px] font-semibold text-slate-500 uppercase tracking-wider">{label}</h3>
+        <div className="p-2 rounded-md bg-slate-50 border border-slate-100 text-slate-400">
+          <Icon className="w-4 h-4" />
         </div>
-        <span
-          className="text-xs font-medium px-2 py-1 rounded-full"
-          style={{
-            background: trendUp ? "#D1FAE5" : "#FEE2E2",
-            color: trendUp ? "#065F46" : "#991B1B",
-          }}
-        >
-          {trendUp ? "↑" : "↓"} {trend}
-        </span>
       </div>
-      <div className="stat-card-value">
-        {value}
-        {suffix && <span style={{ fontSize: "1rem", color: "#94A3B8", fontWeight: 400 }}>{suffix}</span>}
+      <div>
+        <div className="flex items-baseline gap-1.5">
+          <span className="text-2xl font-bold text-slate-900 tracking-tight">{value}</span>
+          {suffix && <span className="text-sm font-medium text-slate-500">{suffix}</span>}
+        </div>
+        <div className="mt-2 flex items-center gap-2 text-xs">
+          <span className={`inline-flex items-center font-semibold px-1.5 py-0.5 rounded-md ${
+            trendUp ? "text-emerald-700 bg-emerald-50" : "text-rose-700 bg-rose-50"
+          }`}>
+            {trendUp ? "↑" : "↓"} {trend}
+          </span>
+          <span className="text-slate-400 font-medium">vs mois préc.</span>
+        </div>
       </div>
-      <div className="stat-card-label">{label}</div>
     </div>
   )
 }
@@ -137,302 +141,246 @@ function StatCard({
 // ─── Main Page ─────────────────────────────────────────────────────────────────
 export default function TeacherDashboard() {
   const quizzes = MOCK_QUIZZES.slice(0, 5)
-  const totalAssigned = MOCK_ASSIGNMENTS.length
   const activeQuizzes = MOCK_QUIZZES.filter((q) => q.status === "Actif").length
   const totalStudents = MOCK_STUDENTS.length
 
   return (
-    <>
+    <div className="min-h-screen bg-[#F8FAFC]">
       {/* ── Top bar ──────────────────────────────────────────── */}
-      <header className="pt58-topbar">
+      <header className="sticky top-0 z-20 bg-white border-b border-slate-200 px-6 sm:px-8 py-4 flex items-center justify-between shadow-sm">
         <div className="flex-1">
-          <h1
-            className="text-lg font-bold text-slate-900"
-            style={{ fontFamily: "'Poppins', system-ui" }}
-          >
-            Tableau de bord
-          </h1>
-          <p className="text-xs text-slate-500">Lundi 16 juin 2026 — Bonjour, Prof. Dupont 👋</p>
+          <h1 className="text-xl font-bold text-slate-900 tracking-tight">Tableau de bord</h1>
+          <p className="text-sm text-slate-500 font-medium mt-0.5">Lundi 16 juin 2026 — Bonjour, Prof. Dupont</p>
         </div>
-        {/* Search */}
-        <div className="flex items-center gap-3 flex-shrink-0">
+        {/* Actions */}
+        <div className="flex items-center gap-4 flex-shrink-0">
           <div className="relative hidden lg:block">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
             <input
               type="text"
-              placeholder="Rechercher un quiz, étudiant…"
-              className="pl-9 pr-4 py-2 text-sm rounded-lg border border-slate-200 bg-slate-50 outline-none focus:border-indigo-400 focus:bg-white transition-all w-56"
+              placeholder="Rechercher..."
+              className="pl-9 pr-4 py-2 text-sm rounded-lg border border-slate-200 bg-slate-50 outline-none focus:border-blue-500 focus:bg-white transition-all w-64"
             />
           </div>
-          <button className="relative p-2 rounded-lg border border-slate-200 hover:bg-slate-50 transition-colors">
-            <Bell className="h-4 w-4 text-slate-600" />
-            <span
-              className="absolute top-1.5 right-1.5 h-2 w-2 rounded-full border-2 border-white"
-              style={{ background: "#EF4444" }}
-            />
+          <button className="relative p-2 rounded-lg border border-slate-200 text-slate-500 hover:bg-slate-50 hover:text-slate-700 transition-colors">
+            <Bell className="h-4 w-4" />
+            <span className="absolute top-1.5 right-1.5 h-2 w-2 rounded-full bg-rose-500 border-2 border-white" />
           </button>
-          <Link href="/teacher/quiz/new" className="btn-primary-gradient">
-            <PlusCircle className="h-4 w-4" />
+          <Link 
+            href="/teacher/quiz/new" 
+            className="flex items-center gap-2 px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold rounded-lg shadow-sm transition-colors"
+          >
+            <Plus className="h-4 w-4" />
             Nouveau Quiz
           </Link>
         </div>
       </header>
 
       {/* ── Content ──────────────────────────────────────────── */}
-      <main className="pt58-content">
+      <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
 
         {/* ── Row 1 : 4 Stat cards ─────────────────────────── */}
-        <div
-          className="grid gap-6 mb-6"
-          style={{ gridTemplateColumns: "repeat(4, 1fr)" }}
-        >
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
           <StatCard
-            icon={<BookOpen className="h-5 w-5" />}
-            iconBg="#EEF2FF"
-            iconColor="#4F46E5"
+            icon={BookOpen}
             value={MOCK_QUIZZES.length}
-            label="Quiz créés"
-            trend="+2 ce mois"
-            trendUp
+            label="Quiz Créés"
+            trend="+2"
+            trendUp={true}
           />
           <StatCard
-            icon={<Users className="h-5 w-5" />}
-            iconBg="#ECFEFF"
-            iconColor="#06B6D4"
+            icon={GraduationCap}
             value={totalStudents}
-            label="Étudiants inscrits"
-            trend="+2 cette semaine"
-            trendUp
+            label="Étudiants Inscrits"
+            trend="+5"
+            trendUp={true}
           />
           <StatCard
-            icon={<TrendingUp className="h-5 w-5" />}
-            iconBg="#F5F3FF"
-            iconColor="#8B5CF6"
+            icon={TrendingUp}
             value={14.2}
-            label="Moyenne globale"
-            suffix="/20"
-            trend="+0.4 pts"
-            trendUp
+            label="Moyenne Globale"
+            suffix="/ 20"
+            trend="+0.4"
+            trendUp={true}
           />
           <StatCard
-            icon={<Zap className="h-5 w-5" />}
-            iconBg="#F0FDF4"
-            iconColor="#22C55E"
+            icon={Activity}
             value={activeQuizzes}
-            label="Quiz actifs en cours"
-            trend="−1 vs hier"
+            label="Quiz Actifs"
+            trend="−1"
             trendUp={false}
           />
         </div>
 
         {/* ── Row 2 : 2 Charts ─────────────────────────────── */}
-        <div
-          className="grid gap-6 mb-6"
-          style={{ gridTemplateColumns: "7fr 5fr" }}
-        >
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
           {/* Bar chart */}
-          <div
-            className="bg-white rounded-2xl border p-6"
-            style={{ borderColor: "var(--border)" }}
-          >
-            <div className="flex items-center justify-between mb-6">
+          <div className="lg:col-span-8 bg-white rounded-xl border border-slate-200 p-6 shadow-sm">
+            <div className="flex items-center justify-between mb-8">
               <div>
-                <h2
-                  className="text-base font-semibold text-slate-900"
-                  style={{ fontFamily: "'Poppins', system-ui" }}
-                >
-                  Scores moyens par Quiz
-                </h2>
-                <p className="text-xs text-slate-500 mt-0.5">Note sur 20 · 6 derniers quiz</p>
+                <h2 className="text-base font-bold text-slate-900">Scores moyens par Quiz</h2>
+                <p className="text-sm text-slate-500 mt-1">Note sur 20 pour les 6 dernières évaluations</p>
               </div>
-              <Activity className="h-4 w-4 text-slate-300" />
             </div>
-            <ResponsiveContainer width="100%" height={220}>
-              <BarChart data={barData} barSize={28}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#F1F5F9" vertical={false} />
-                <XAxis
-                  dataKey="name"
-                  tick={{ fontSize: 11, fill: "#94A3B8" }}
-                  axisLine={false}
-                  tickLine={false}
-                />
-                <YAxis
-                  domain={[0, 20]}
-                  tick={{ fontSize: 11, fill: "#94A3B8" }}
-                  axisLine={false}
-                  tickLine={false}
-                />
-                <Tooltip content={<CustomBarTooltip />} cursor={{ fill: "#F8FAFC" }} />
-                <Bar dataKey="score" radius={[6, 6, 0, 0]} fill="url(#barGradient)" />
-                <defs>
-                  <linearGradient id="barGradient" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="0%" stopColor="#4F46E5" />
-                    <stop offset="100%" stopColor="#7C3AED" />
-                  </linearGradient>
-                </defs>
-              </BarChart>
-            </ResponsiveContainer>
+            <div className="h-[260px] w-full">
+              <ResponsiveContainer width="100%" height="100%">
+                <BarChart data={barData} barSize={32} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
+                  <CartesianGrid strokeDasharray="3 3" stroke="#E2E8F0" vertical={false} />
+                  <XAxis
+                    dataKey="name"
+                    tick={{ fontSize: 12, fill: "#64748B", fontWeight: 500 }}
+                    axisLine={false}
+                    tickLine={false}
+                    dy={10}
+                  />
+                  <YAxis
+                    domain={[0, 20]}
+                    tick={{ fontSize: 12, fill: "#64748B", fontWeight: 500 }}
+                    axisLine={false}
+                    tickLine={false}
+                    dx={-10}
+                  />
+                  <Tooltip content={<CustomBarTooltip />} cursor={{ fill: "#F1F5F9" }} />
+                  {/* Clean solid color bar with rounded top corners */}
+                  <Bar dataKey="score" radius={[4, 4, 0, 0]} fill="#3B82F6" />
+                </BarChart>
+              </ResponsiveContainer>
+            </div>
           </div>
 
           {/* Pie chart */}
-          <div
-            className="bg-white rounded-2xl border p-6"
-            style={{ borderColor: "var(--border)" }}
-          >
-            <div className="flex items-center justify-between mb-6">
-              <div>
-                <h2
-                  className="text-base font-semibold text-slate-900"
-                  style={{ fontFamily: "'Poppins', system-ui" }}
-                >
-                  Statut des Quiz
-                </h2>
-                <p className="text-xs text-slate-500 mt-0.5">Répartition actuelle</p>
-              </div>
-              <Trophy className="h-4 w-4 text-slate-300" />
+          <div className="lg:col-span-4 bg-white rounded-xl border border-slate-200 p-6 shadow-sm flex flex-col">
+            <div className="mb-6">
+              <h2 className="text-base font-bold text-slate-900">Répartition des Quiz</h2>
+              <p className="text-sm text-slate-500 mt-1">Statut de l'ensemble de vos quiz</p>
             </div>
-            <ResponsiveContainer width="100%" height={180}>
-              <PieChart>
-                <Pie
-                  data={pieData}
-                  cx="50%"
-                  cy="50%"
-                  innerRadius={55}
-                  outerRadius={80}
-                  paddingAngle={3}
-                  dataKey="value"
-                >
-                  {pieData.map((entry, i) => (
-                    <Cell key={i} fill={entry.color} />
-                  ))}
-                </Pie>
-                <Legend
-                  iconType="circle"
-                  iconSize={8}
-                  wrapperStyle={{ fontSize: "12px", color: "#64748B" }}
-                />
-              </PieChart>
-            </ResponsiveContainer>
+            <div className="flex-1 flex items-center justify-center min-h-[260px]">
+              <ResponsiveContainer width="100%" height="100%">
+                <PieChart>
+                  <Pie
+                    data={pieData}
+                    cx="50%"
+                    cy="50%"
+                    innerRadius={70}
+                    outerRadius={95}
+                    paddingAngle={4}
+                    dataKey="value"
+                    stroke="none"
+                  >
+                    {pieData.map((entry, i) => (
+                      <Cell key={i} fill={entry.color} />
+                    ))}
+                  </Pie>
+                  <Legend
+                    iconType="circle"
+                    iconSize={8}
+                    wrapperStyle={{ fontSize: "13px", fontWeight: 500, color: "#475569", paddingTop: "20px" }}
+                  />
+                </PieChart>
+              </ResponsiveContainer>
+            </div>
           </div>
         </div>
 
         {/* ── Row 3 : 2 Tables ─────────────────────────────── */}
-        <div
-          className="grid gap-6"
-          style={{ gridTemplateColumns: "7fr 5fr" }}
-        >
+        <div className="grid grid-cols-1 xl:grid-cols-2 gap-6">
+          
           {/* Quiz récents */}
-          <div
-            className="bg-white rounded-2xl border overflow-hidden"
-            style={{ borderColor: "var(--border)" }}
-          >
-            <div className="flex items-center justify-between px-6 py-4 border-b" style={{ borderColor: "var(--border)" }}>
-              <h2
-                className="text-base font-semibold text-slate-900"
-                style={{ fontFamily: "'Poppins', system-ui" }}
-              >
-                Quiz récents
-              </h2>
-              <Link
-                href="/teacher/quizzes"
-                className="text-xs font-medium flex items-center gap-1"
-                style={{ color: "#4F46E5" }}
-              >
-                Voir tout <ChevronRight className="h-3.5 w-3.5" />
+          <div className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden flex flex-col">
+            <div className="flex items-center justify-between px-6 py-5 border-b border-slate-200">
+              <div>
+                <h2 className="text-base font-bold text-slate-900">Quiz Récents</h2>
+                <p className="text-sm text-slate-500 mt-0.5">Dernières évaluations créées</p>
+              </div>
+              <Link href="/teacher/quizzes" className="text-sm font-semibold text-blue-600 hover:text-blue-800 flex items-center gap-1 transition-colors">
+                Voir tout <ArrowRight className="w-4 h-4" />
               </Link>
             </div>
-            <table className="data-table">
-              <thead>
-                <tr>
-                  <th>Titre</th>
-                  <th>Statut</th>
-                  <th>Questions</th>
-                  <th>Étudiants</th>
-                  <th>Expire le</th>
-                  <th></th>
-                </tr>
-              </thead>
-              <tbody>
-                {quizzes.map((quiz) => (
-                  <tr key={quiz.id}>
-                    <td>
-                      <div className="font-medium text-slate-900 truncate max-w-[180px]">
-                        {quiz.title}
-                      </div>
-                      <div className="text-xs text-slate-400 mt-0.5">
-                        {quiz.durationMinutes} min
-                      </div>
-                    </td>
-                    <td>
-                      <StatusBadge status={quiz.status} />
-                    </td>
-                    <td className="text-slate-600">{quiz.questions.length}</td>
-                    <td className="text-slate-600">
-                      {MOCK_ASSIGNMENTS.filter((a) => a.quizId === quiz.id).length}
-                    </td>
-                    <td className="text-slate-500 text-sm">
-                      {new Date(quiz.expiresAt).toLocaleDateString("fr-FR", {
-                        day: "2-digit",
-                        month: "short",
-                      })}
-                    </td>
-                    <td>
-                      <Link
-                        href={`/teacher/quiz/${quiz.id}/results`}
-                        className="flex items-center gap-1 text-xs font-medium transition-colors"
-                        style={{ color: "#4F46E5" }}
-                      >
-                        Résultats <ArrowUpRight className="h-3 w-3" />
-                      </Link>
-                    </td>
+            <div className="overflow-x-auto flex-1">
+              <table className="w-full text-left border-collapse">
+                <thead>
+                  <tr className="bg-slate-50/50 border-b border-slate-200">
+                    <th className="px-6 py-3 text-xs font-semibold text-slate-500 uppercase tracking-wider">Titre</th>
+                    <th className="px-6 py-3 text-xs font-semibold text-slate-500 uppercase tracking-wider">Statut</th>
+                    <th className="px-6 py-3 text-xs font-semibold text-slate-500 uppercase tracking-wider">Détails</th>
+                    <th className="px-6 py-3 text-xs font-semibold text-slate-500 uppercase tracking-wider text-right">Action</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
+                </thead>
+                <tbody className="divide-y divide-slate-100">
+                  {quizzes.map((quiz) => (
+                    <tr key={quiz.id} className="hover:bg-slate-50 transition-colors group">
+                      <td className="px-6 py-4">
+                        <div className="font-semibold text-slate-900 truncate max-w-[180px]">{quiz.title}</div>
+                        <div className="text-xs text-slate-500 mt-1 flex items-center gap-1">
+                          <Clock className="w-3 h-3" /> {quiz.durationMinutes} min
+                        </div>
+                      </td>
+                      <td className="px-6 py-4">
+                        <StatusBadge status={quiz.status} />
+                      </td>
+                      <td className="px-6 py-4">
+                        <div className="text-sm text-slate-600 font-medium">
+                          {quiz.questions.length} questions
+                        </div>
+                        <div className="text-xs text-slate-400 mt-1">
+                          {MOCK_ASSIGNMENTS.filter((a) => a.quizId === quiz.id).length} étudiants
+                        </div>
+                      </td>
+                      <td className="px-6 py-4 text-right">
+                        <Link 
+                          href={`/teacher/quiz/${quiz.id}/results`}
+                          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm font-semibold text-slate-600 border border-slate-200 hover:bg-slate-100 hover:text-slate-900 transition-colors"
+                        >
+                          Gérer
+                        </Link>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
           </div>
 
-          {/* Étudiants récents */}
-          <div
-            className="bg-white rounded-2xl border overflow-hidden"
-            style={{ borderColor: "var(--border)" }}
-          >
-            <div className="flex items-center justify-between px-6 py-4 border-b" style={{ borderColor: "var(--border)" }}>
-              <h2
-                className="text-base font-semibold text-slate-900"
-                style={{ fontFamily: "'Poppins', system-ui" }}
-              >
-                Étudiants actifs
-              </h2>
-              <Link
-                href="/teacher/students"
-                className="text-xs font-medium flex items-center gap-1"
-                style={{ color: "#4F46E5" }}
-              >
-                Voir tout <ChevronRight className="h-3.5 w-3.5" />
+          {/* Étudiants actifs */}
+          <div className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden flex flex-col">
+            <div className="flex items-center justify-between px-6 py-5 border-b border-slate-200">
+              <div>
+                <h2 className="text-base font-bold text-slate-900">Activité des Étudiants</h2>
+                <p className="text-sm text-slate-500 mt-0.5">Dernières connexions et progrès</p>
+              </div>
+              <Link href="/teacher/students" className="text-sm font-semibold text-blue-600 hover:text-blue-800 flex items-center gap-1 transition-colors">
+                Voir tout <ArrowRight className="w-4 h-4" />
               </Link>
             </div>
-            <div className="divide-y" style={{ borderColor: "#F1F5F9" }}>
+            <div className="divide-y divide-slate-100 flex-1">
               {recentStudents.map((s) => (
-                <div key={s.id} className="flex items-center gap-3 px-6 py-3 hover:bg-slate-50 transition-colors">
-                  <div
-                    className="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-full text-xs font-bold text-white"
-                    style={{
-                      background: `hsl(${s.id.charCodeAt(1) * 40}, 65%, 50%)`,
-                    }}
-                  >
-                    {s.avatar}
+                <div key={s.id} className="flex items-center justify-between px-6 py-4 hover:bg-slate-50 transition-colors">
+                  <div className="flex items-center gap-4">
+                    <div 
+                      className="w-10 h-10 rounded-full flex items-center justify-center text-sm font-bold text-white shadow-sm"
+                      style={{ background: `hsl(${s.id.charCodeAt(1) * 40}, 65%, 50%)` }}
+                    >
+                      {s.avatar}
+                    </div>
+                    <div>
+                      <p className="text-sm font-bold text-slate-900">{s.name}</p>
+                      <p className="text-xs font-medium text-slate-500 mt-0.5">{s.lastSeen} · {s.quizCount} quiz passés</p>
+                    </div>
                   </div>
-                  <div className="flex-1 min-w-0">
-                    <p className="text-sm font-semibold text-slate-800 truncate">{s.name}</p>
-                    <p className="text-xs text-slate-400 truncate">{s.lastSeen} · {s.quizCount} quiz</p>
+                  <div className="flex items-center gap-4">
+                    <div className="text-right hidden sm:block">
+                      <p className="text-xs font-semibold text-slate-400 uppercase tracking-wider mb-1">Score</p>
+                      <ScoreBadge value={s.score} />
+                    </div>
+                    <ChevronRight className="w-4 h-4 text-slate-300" />
                   </div>
-                  <ScoreRing value={s.score} />
                 </div>
               ))}
             </div>
           </div>
+          
         </div>
       </main>
-    </>
+    </div>
   )
 }

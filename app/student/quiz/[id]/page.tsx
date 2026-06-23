@@ -22,6 +22,7 @@ import {
   saveResponse,
   loadResponses,
   clearSession,
+  loadFinishedSession,
 } from "@/lib/session-storage"
 import type { Quiz, QuizSession } from "@/lib/types"
 import {
@@ -65,6 +66,7 @@ export default function QuizInterfacePage() {
   const [currentQuestionIndex, setCurrentQuestionIndex] = useState(0)
   const [timeUp, setTimeUp] = useState(false)
   const [initialized, setInitialized] = useState(false)
+  const [isBlocked, setIsBlocked] = useState(false)
   const [answeredIndices, setAnsweredIndices] = useState<Set<number>>(new Set())
 
   const form = useForm<QuizAnswerFormValues>({
@@ -79,6 +81,14 @@ export default function QuizInterfacePage() {
       router.push("/student")
       return
     }
+
+    const finishedSession = loadFinishedSession(quizId, CURRENT_STUDENT_ID)
+    if (finishedSession) {
+      setIsBlocked(true)
+      setInitialized(true)
+      return
+    }
+
     const existing = loadSession(quizId, CURRENT_STUDENT_ID)
     if (existing) {
       setSession(existing)
@@ -107,7 +117,39 @@ export default function QuizInterfacePage() {
     setInitialized(true)
   }, [quiz, quizId, router])
 
-  if (!quiz || !initialized || !session) return <QuizSkeleton />
+  if (!quiz || !initialized) return <QuizSkeleton />
+
+  if (isBlocked) {
+    return (
+      <div className="min-h-screen bg-[#F8FAFC] flex flex-col items-center justify-center p-6">
+        <div className="w-full max-w-md bg-white rounded-3xl p-10 text-center shadow-[0_8px_30px_rgb(0,0,0,0.04)] border border-slate-100">
+          <div className="w-20 h-20 bg-amber-50 text-amber-500 rounded-2xl flex items-center justify-center mx-auto mb-6 shadow-inner border border-amber-100">
+            <AlertTriangle size={36} />
+          </div>
+          <h1 className="text-2xl font-bold text-slate-900 mb-3 tracking-tight">Accès restreint</h1>
+          <p className="text-slate-500 mb-8">
+            Vous avez déjà complété cette évaluation. Vous ne pouvez pas la recommencer sans l'autorisation de votre enseignant.
+          </p>
+          <div className="flex gap-3">
+            <Link 
+              href={`/student/quiz/${quizId}/result`}
+              className="flex-1 py-3 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold rounded-xl transition-colors"
+            >
+              Résultat
+            </Link>
+            <Link 
+              href="/student"
+              className="flex-1 py-3 bg-[#2563EB] hover:bg-[#1D4ED8] text-white font-bold rounded-xl shadow-lg shadow-blue-500/20 transition-colors"
+            >
+              Retour à l'accueil
+            </Link>
+          </div>
+        </div>
+      </div>
+    )
+  }
+
+  if (!session) return <QuizSkeleton />
 
   const question        = quiz.questions[currentQuestionIndex]
   const totalQuestions  = quiz.questions.length
